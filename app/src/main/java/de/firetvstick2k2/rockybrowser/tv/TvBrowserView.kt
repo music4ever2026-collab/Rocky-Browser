@@ -39,7 +39,7 @@ class TvBrowserView(
     private val toolbar = TvUi.col(activity)
     private val viewport = FrameLayout(activity)
     private val home = TvUi.col(activity).apply { gravity = Gravity.CENTER; setPadding(TvUi.dp(activity, 24), 0, TvUi.dp(activity, 24), 0) }
-    private val homeScroll = ScrollView(activity).apply { isFillViewport = true; addView(home, ScrollView.LayoutParams(-1, -2)) }
+    private val homeScroll = ScrollView(activity).apply { isFillViewport = true; addView(home, android.widget.FrameLayout.LayoutParams(-1, -2)) }
     private val address = EditText(activity).apply { isSingleLine = true; textSize = 20f; imeOptions = EditorInfo.IME_ACTION_GO; hint = "https://…" }
     private val status = TvUi.label(activity, "", 15f, TvUi.soft)
     private val certButton = TvUi.button(activity, "") { toggleCertificateException() }

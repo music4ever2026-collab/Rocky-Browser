@@ -46,6 +46,6 @@ object TvUi {
     }
     fun scrollRow(context: Context, row: LinearLayout) = HorizontalScrollView(context).apply {
         isHorizontalScrollBarEnabled = false; isFillViewport = false
-        addView(row, HorizontalScrollView.LayoutParams(-2, -2))
+        addView(row, android.widget.FrameLayout.LayoutParams(-2, -2))
     }
 }

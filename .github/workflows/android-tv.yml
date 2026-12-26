@@ -31,8 +31,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.6.0"
+          cache-read-only: false
       - name: Test playlist parser, update and certificate rules
         run: gradle --no-daemon :app:testDebugUnitTest -ProckyBuildCode="$GITHUB_RUN_NUMBER"
+      - name: Verify unit test report
+        run: |
+          python3 - <<'PY'
+          import pathlib,xml.etree.ElementTree as ET
+          files=list(pathlib.Path("app/build/test-results/testDebugUnitTest").glob("TEST-*.xml"))
+          assert files, "Missing unit test report"
+          roots=[ET.parse(f).getroot() for f in files]
+          counts={key:sum(int(r.attrib.get(key,0)) for r in roots) for key in ("tests","failures","errors","skipped")}
+          assert counts["tests"] >= 8 and counts["failures"] == counts["errors"] == counts["skipped"] == 0, counts
+          print("Verified unit test results:",counts)
+          PY
       - name: Prepare signing key
         if: github.event_name == 'push' && github.ref == 'refs/heads/development'
         env:
