@@ -29,12 +29,12 @@ class TvBrowserView(
     private val activity: Activity,
     private val exit: () -> Unit,
     private val requestDownload: (String, String?, String?, Long) -> Unit,
-    private val showDownloads: () -> Unit,
     private val settings: () -> Unit
 ) : FrameLayout(activity) {
 
     private val prefs = activity.getSharedPreferences("browser_settings", Context.MODE_PRIVATE)
     private var allowPresetExceptions = prefs.getBoolean("preset_ssl_exception", true)
+    private var allowHttpContent = prefs.getBoolean("preset_http_content", false)
     private val normal = TvUi.col(activity)
     private val toolbar = TvUi.col(activity)
     private val viewport = FrameLayout(activity)
@@ -42,7 +42,7 @@ class TvBrowserView(
     private val homeScroll = ScrollView(activity).apply { isFillViewport = true; addView(home, android.widget.FrameLayout.LayoutParams(-1, -2)) }
     private val address = EditText(activity).apply { isSingleLine = true; textSize = 20f; imeOptions = EditorInfo.IME_ACTION_GO; hint = "https://…" }
     private val status = TvUi.label(activity, "", 15f, TvUi.soft)
-    private val certButton = TvUi.button(activity, "") { toggleCertificateException() }
+    private val menuButton = TvUi.button(activity, "Menü") { settings() }
     private val pointer = Cursor(activity)
     private var web: WebView? = null
     private var activeAddress: String? = null
@@ -58,22 +58,25 @@ class TvBrowserView(
         addView(normal, LayoutParams(-1, -1))
         toolbar.addView(TvUi.heading(activity, "Rocky Browser"))
         val actions = TvUi.row(activity)
+        // Six compact distributed buttons; no horizontally clipped settings
+        // or security controls. The menu is fixed next to the address.
         listOf(
             TvUi.button(activity, "TV") { exit() },
-            TvUi.button(activity, "‹") { web?.takeIf { it.canGoBack() }?.goBack() ?: showHome() },
-            TvUi.button(activity, "›") { web?.takeIf { it.canGoForward() }?.goForward() },
+            TvUi.button(activity, "‹") { if (!moveHistory(-1)) showHome() },
+            TvUi.button(activity, "›") { moveHistory(1) },
             TvUi.button(activity, "Favoriten") { showHome() },
             TvUi.button(activity, "Vollbild") { if (pageVisible) setBrowserFullscreen(!fullscreen) },
-            TvUi.button(activity, "Mausmodus") { if (pageVisible) setMouse(!mouseMode) },
-            TvUi.button(activity, "Download") { requestDirectDownload() },
-            TvUi.button(activity, "Downloads") { showDownloads() },
-            TvUi.button(activity, "Einstellungen") { settings() },
-            certButton
-        ).forEach { TvUi.addAction(actions, it) }
-        toolbar.addView(TvUi.scrollRow(activity, actions))
+            TvUi.button(activity, "Maus") { if (pageVisible) setMouse(!mouseMode) }
+        ).forEach { button ->
+            button.minimumWidth = 0; button.minWidth = 0
+            button.setPadding(TvUi.dp(activity, 4), TvUi.dp(activity, 6), TvUi.dp(activity, 4), TvUi.dp(activity, 6))
+            actions.addView(button, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = TvUi.dp(activity, 5) })
+        }
+        toolbar.addView(actions)
         val bar = TvUi.row(activity)
         bar.addView(address, LinearLayout.LayoutParams(0, -2, 1f))
         TvUi.addAction(bar, TvUi.button(activity, "Öffnen") { go(address.text.toString()) })
+        TvUi.addAction(bar, menuButton)
         toolbar.addView(bar)
         toolbar.addView(status)
         address.setOnEditorActionListener { _, action, _ ->
@@ -93,9 +96,42 @@ class TvBrowserView(
     }
 
     private fun updateCertificateText() {
-        certButton.text = if (allowPresetExceptions) "Zertifikat: Ausnahme an" else "Zertifikat: Prüfung an"
-        status.text = if (allowPresetExceptions) "⚠ Zertifikatsausnahme nur für huhu.to, oha.to und geil.to. Keine Passwörter auf unsicheren Seiten eingeben."
-                      else "Zertifikatsprüfung aktiv."
+        val cert = if (allowPresetExceptions) "Zertifikatsausnahme an" else "Zertifikatsprüfung an"
+        val http = if (BrowserPolicy.allowMixedContent(allowHttpContent, activeAddress)) "⚠ HTTP-Inhalte erlaubt" 
+            else if (allowHttpContent) "HTTP-Ausnahme nur bei den drei Favoriten" else "HTTP-Inhalte gesperrt"
+        status.text = "$cert · $http · Zurück → Menü"
+        if (BrowserPolicy.allowMixedContent(allowHttpContent, activeAddress))
+            status.text = "⚠ HTTP-Inhalte erlaubt – keine Passwörter eingeben. Zurück → Menü"
+    }
+    private fun applyMixedContent(view: WebView, uri: String?) {
+        view.settings.mixedContentMode = if (BrowserPolicy.allowMixedContent(allowHttpContent, uri))
+            android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+        else android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+    }
+    fun mixedContentEnabled() = allowHttpContent
+    private fun setMixedContent(enabled: Boolean) {
+        allowHttpContent = enabled
+        prefs.edit().putBoolean("preset_http_content", enabled).apply()
+        web?.let { view -> applyMixedContent(view, activeAddress); if (pageVisible) view.reload() }
+        updateCertificateText()
+    }
+    fun toggleMixedContent() {
+        if (allowHttpContent) { setMixedContent(false); return }
+        android.app.AlertDialog.Builder(activity).setTitle("HTTP-Inhalte zulassen?")
+            .setMessage("Nur auf huhu.to, oha.to und geil.to (einschließlich www). Unverschlüsselte Seiteninhalte können manipuliert werden. Keine Passwörter eingeben. Andere Seiten, Google, Downloads und Updates bleiben geschützt.")
+            .setPositiveButton("Für diese Favoriten erlauben") { _, _ -> setMixedContent(true) }
+            .setNegativeButton("Abbrechen", null).show()
+    }
+
+    private fun moveHistory(delta: Int): Boolean {
+        val view = web ?: return false
+        val history = view.copyBackForwardList()
+        val target = history.currentIndex + delta
+        if (target !in 0 until history.size) return false
+        activeAddress = history.getItemAtIndex(target)?.url
+        applyMixedContent(view, activeAddress)
+        view.goBackOrForward(delta)
+        return true
     }
     fun toggleCertificateException() {
         allowPresetExceptions = !allowPresetExceptions
@@ -125,13 +161,17 @@ class TvBrowserView(
             view.webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                     val url = request.url.toString()
-                    if (url == "about:blank") return false
+                    if (url == "about:blank") {
+                        if (request.isForMainFrame) { activeAddress = null; applyMixedContent(v, null) }
+                        return false
+                    }
                     val valid = PlaylistCore.uri(url, stream = false) ?: return true
-                    if (request.isForMainFrame) activeAddress = valid
+                    if (request.isForMainFrame) { activeAddress = valid; applyMixedContent(v, valid) }
                     return false
                 }
                 override fun onPageStarted(v: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     activeAddress = url
+                    applyMixedContent(v, url)
                     if (pageVisible && url != "about:blank") address.setText(url)
                     updateCertificateText()
                 }
@@ -174,10 +214,10 @@ class TvBrowserView(
         if (url == null) { status.text = "Bitte eine gültige HTTP- oder HTTPS-Adresse eingeben."; return }
         val view = ensureWeb() ?: return
         leaveCustom(); pageVisible = true; homeScroll.visibility = GONE; view.visibility = VISIBLE
-        activeAddress = url; address.setText(url); updateCertificateText()
+        activeAddress = url; address.setText(url); applyMixedContent(view, url); updateCertificateText()
         view.loadUrl(url); view.requestFocus()
     }
-    private fun requestDirectDownload() {
+    fun requestDirectDownload() {
         val input = EditText(activity).apply { hint = "https://…/datei.apk"; isSingleLine = true; setText(address.text.toString()) }
         android.app.AlertDialog.Builder(activity).setTitle("Download-Link").setView(input)
             .setPositiveButton("Download prüfen") { _, _ ->
@@ -198,7 +238,8 @@ class TvBrowserView(
 
     fun showHome() {
         leaveCustom(); setMouse(false); setBrowserFullscreen(false); pageVisible = false
-        web?.let { it.stopLoading(); it.loadUrl("about:blank"); it.visibility = GONE }
+        activeAddress = null
+        web?.let { applyMixedContent(it, null); it.stopLoading(); it.loadUrl("about:blank"); it.visibility = GONE }
         homeScroll.visibility = VISIBLE; address.setText(""); updateCertificateText()
         home.getChildAt(1)?.requestFocus()
     }
@@ -213,22 +254,36 @@ class TvBrowserView(
         pointer.visibility = if (mouseMode) VISIBLE else GONE
         if (mouseMode) { viewport.bringChildToFront(pointer); web?.requestFocus(); pointer.center() }
     }
+    private fun focusMenu() {
+        setMouse(false); setBrowserFullscreen(false)
+        menuButton.requestFocus()
+    }
+
     fun handleBack(): Boolean {
-        if (custom != null) { leaveCustom(); return true }
-        if (mouseMode) { setMouse(false); address.requestFocus(); return true }
-        if (fullscreen) { setBrowserFullscreen(false); address.requestFocus(); return true }
+        if (custom != null) { leaveCustom(); focusMenu(); return true }
+        // The first Back press from the website always exposes and focuses
+        // the native menu. Only a subsequent Back from the toolbar goes back
+        // in browser history. No need to reach a hidden horizontal button.
+        if (mouseMode || fullscreen || pageVisible && !toolbar.hasFocus()) { focusMenu(); return true }
         if (pageVisible) {
-            if (web?.canGoBack() == true) web?.goBack() else showHome()
+            if (!moveHistory(-1)) showHome()
             return true
         }
         exit(); return true
     }
 
     fun handleRemote(event: KeyEvent): Boolean {
+        val key = event.keyCode
+        if (key == KeyEvent.KEYCODE_BACK) {
+            if (event.action == KeyEvent.ACTION_UP) handleBack()
+            return true
+        }
+        if (key == KeyEvent.KEYCODE_MENU) {
+            if (event.action == KeyEvent.ACTION_UP) { if (custom != null) leaveCustom(); focusMenu(); settings() }
+            return true
+        }
         if (!mouseMode || web == null || custom != null) return false
         val view = web!!
-        val key = event.keyCode
-        if (key == KeyEvent.KEYCODE_BACK) return false
         if (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER) {
             if (event.action == KeyEvent.ACTION_UP) {
                 val now = SystemClock.uptimeMillis()

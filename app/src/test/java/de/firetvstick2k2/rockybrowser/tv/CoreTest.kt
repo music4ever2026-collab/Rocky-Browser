@@ -59,6 +59,16 @@ class CoreTest {
         assertFalse(BrowserPolicy.allowCertificateException(true,"https://geil.to","https://oha.to"))
         assertFalse(BrowserPolicy.allowCertificateException(true,"https://www.google.com","https://www.google.com"))
     }
+    @Test fun mixedContentIsExplicitAndBoundedToPresetHttpsPages() {
+        assertTrue(BrowserPolicy.allowMixedContent(true, "https://geil.to/"))
+        assertTrue(BrowserPolicy.allowMixedContent(true, "https://www.huhu.to/path"))
+        assertFalse(BrowserPolicy.allowMixedContent(false, "https://geil.to/"))
+        assertFalse(BrowserPolicy.allowMixedContent(true, "http://geil.to/"))
+        assertFalse(BrowserPolicy.allowMixedContent(true, "https://www.google.com"))
+        assertFalse(BrowserPolicy.allowMixedContent(true, "https://geil.to.example.test"))
+        assertFalse(BrowserPolicy.allowMixedContent(true, "https://example.test/?site=geil.to"))
+        assertFalse(BrowserPolicy.allowMixedContent(true, "about:blank"))
+    }
     private fun release(code:Int, url:String?=null, draft:Boolean=false, hash:String="sha256:"+"a".repeat(64)): JSONObject {
         val tag="rocky-browser-build-$code-1"
         return JSONObject().put("tag_name",tag).put("draft",draft).put("assets",JSONArray().put(JSONObject()

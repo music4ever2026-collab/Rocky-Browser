@@ -405,18 +405,47 @@ class MainActivity : Activity() {
         releasePlayer(); browser?.release(); screen = Screen.BROWSER
         val view = TvBrowserView(this, { showList(Screen.LIVE, false) }, { url, mime, disposition, size ->
             downloads.request(url, mime, disposition, size)
-        }, { downloads.show() }, { showSettings() })
+        }, { showSettings() })
         browser = view; setContentView(view)
     }
     private fun showSettings() {
-        val options = arrayOf("Nach Updates suchen", "Downloads", "Zertifikat-Ausnahme (Browser)")
-        AlertDialog.Builder(this).setTitle("Rocky Browser · Einstellungen").setItems(options) { _, choice ->
+        val prefs = getSharedPreferences("browser_settings", MODE_PRIVATE)
+        val mixed = browser?.mixedContentEnabled() ?: prefs.getBoolean("preset_http_content", false)
+        val cert = browser?.certificateExceptionEnabled() ?: prefs.getBoolean("preset_ssl_exception", true)
+        val options = arrayOf(
+            "HTTP-Inhalte auf Favoriten: " + if (mixed) "AN" else "AUS",
+            "Zertifikat-Ausnahme: " + if (cert) "AN" else "AUS",
+            "Download-Link eingeben", "Downloads", "Nach Updates suchen"
+        )
+        AlertDialog.Builder(this).setTitle("Rocky Browser · Menü").setItems(options) { _, choice ->
             when (choice) {
-                0 -> downloads.checkUpdate()
-                1 -> downloads.show()
-                2 -> browser?.toggleCertificateException() ?: showCertificateSetting()
+                0 -> browser?.toggleMixedContent() ?: showMixedContentSetting()
+                1 -> browser?.toggleCertificateException() ?: showCertificateSetting()
+                2 -> browser?.requestDirectDownload() ?: directDownloadDialog()
+                3 -> downloads.show()
+                4 -> downloads.checkUpdate()
             }
         }.setNegativeButton("Schließen", null).show()
+    }
+
+    private fun directDownloadDialog() {
+        val input = EditText(this).apply { hint = "https://…/datei.apk"; isSingleLine = true }
+        AlertDialog.Builder(this).setTitle("Download-Link").setView(input)
+            .setPositiveButton("Download prüfen") { _, _ ->
+                val url = PlaylistCore.uri(input.text.toString(), stream = false)
+                if (url == null) tell("Ungültiger Download-Link.")
+                else downloads.request(url, null, null, -1)
+            }.setNegativeButton("Abbrechen", null).show()
+    }
+
+    private fun showMixedContentSetting() {
+        val prefs = getSharedPreferences("browser_settings", MODE_PRIVATE)
+        val enabled = prefs.getBoolean("preset_http_content", false)
+        AlertDialog.Builder(this).setTitle("HTTP-Inhalte auf Favoriten")
+            .setMessage("Nur huhu.to, oha.to und geil.to (einschließlich www). Unverschlüsselte Seiteninhalte können manipuliert werden. Keine Passwörter auf diesen Seiten eingeben. Andere Seiten, Google, Downloads und Updates behalten ihre Schutzvorgaben.")
+            .setPositiveButton(if (enabled) "Abschalten" else "Erlauben") { _, _ ->
+                prefs.edit().putBoolean("preset_http_content", !enabled).apply()
+            }.setNegativeButton("Abbrechen", null).show()
     }
     private fun showCertificateSetting() {
         val prefs = getSharedPreferences("browser_settings", MODE_PRIVATE)
