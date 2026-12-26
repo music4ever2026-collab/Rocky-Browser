@@ -8,7 +8,7 @@
 - Eigene M3U/M3U8-Dateien und HTTP-/HTTPS-Playlist-URLs importieren, benennen, lokal speichern und abspielen. Keine Änderung der Originaldateien.
 - Fernbedienungsbedienung (D-Pad/OK/Zurück), großer Kontrast, Vollbild-Player mit Media3/ExoPlayer, HLS und RTSP. Nächster/vorheriger Sender über entsprechende Fernbedienungstasten, falls das Gerät sie an die App weitergibt.
 - 🌐 Streaming-Browser mit direkt erreichbaren Favoriten huhu.to, oha.to, geil.to und Google, Adresseingabe, Zurück/Vorwärts, Vollbild, Fernbedienungs-Mausmodus und Web-Video-Vollbild, soweit das Android-WebView es unterstützt.
-- Zertifikatsprüfung: gezielte Ausnahme für die drei gewünschten Streaming-Domains, standardmäßig aktiv und abschaltbar. Separater Schalter für HTTP-Inhalte auf diesen drei HTTPS-Favoriten (standardmäßig aus); Zurück fokussiert das feste Browser-Menü. Google, andere Domains sowie Updates und Downloads behalten normale Zertifikatsprüfung. Keine Anmeldedaten bei unsicheren Verbindungen eingeben.
+- Zertifikatsprüfung: gezielte Ausnahme für die drei gewünschten Streaming-Domains, standardmäßig aktiv und abschaltbar. Separater Schalter für HTTP-Inhalte auf diesen drei HTTPS-Favoriten (auf Andres Wunsch standardmäßig an, jederzeit abschaltbar); Zurück fokussiert das feste Browser-Menü. Google, andere Domains sowie Updates und Downloads behalten normale Zertifikatsprüfung. Keine Anmeldedaten bei unsicheren Verbindungen eingeben.
 - Direkte Downloads über Android DownloadManager, inklusive APKs; Installieren immer über Androids eigene Nutzerbestätigung.
 - Einstellungen → Nach Updates suchen: signierte neue Rocky-Browser-Entwicklungsbuilds aus dem eigenen GitHub-Repo, verifizierter SHA256 und Paketname vor Öffnen des Installationsdialogs.
 

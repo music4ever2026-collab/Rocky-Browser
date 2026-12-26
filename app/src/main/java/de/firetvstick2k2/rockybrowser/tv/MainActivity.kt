@@ -410,7 +410,7 @@ class MainActivity : Activity() {
     }
     private fun showSettings() {
         val prefs = getSharedPreferences("browser_settings", MODE_PRIVATE)
-        val mixed = browser?.mixedContentEnabled() ?: prefs.getBoolean("preset_http_content", false)
+        val mixed = browser?.mixedContentEnabled() ?: prefs.getBoolean("preset_http_content", BrowserPolicy.DEFAULT_PRESET_HTTP)
         val cert = browser?.certificateExceptionEnabled() ?: prefs.getBoolean("preset_ssl_exception", true)
         val options = arrayOf(
             "HTTP-Inhalte auf Favoriten: " + if (mixed) "AN" else "AUS",
@@ -440,7 +440,7 @@ class MainActivity : Activity() {
 
     private fun showMixedContentSetting() {
         val prefs = getSharedPreferences("browser_settings", MODE_PRIVATE)
-        val enabled = prefs.getBoolean("preset_http_content", false)
+        val enabled = prefs.getBoolean("preset_http_content", BrowserPolicy.DEFAULT_PRESET_HTTP)
         AlertDialog.Builder(this).setTitle("HTTP-Inhalte auf Favoriten")
             .setMessage("Nur huhu.to, oha.to und geil.to (einschließlich www). Unverschlüsselte Seiteninhalte können manipuliert werden. Keine Passwörter auf diesen Seiten eingeben. Andere Seiten, Google, Downloads und Updates behalten ihre Schutzvorgaben.")
             .setPositiveButton(if (enabled) "Abschalten" else "Erlauben") { _, _ ->

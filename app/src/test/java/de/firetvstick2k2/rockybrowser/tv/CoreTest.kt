@@ -59,7 +59,10 @@ class CoreTest {
         assertFalse(BrowserPolicy.allowCertificateException(true,"https://geil.to","https://oha.to"))
         assertFalse(BrowserPolicy.allowCertificateException(true,"https://www.google.com","https://www.google.com"))
     }
-    @Test fun mixedContentIsExplicitAndBoundedToPresetHttpsPages() {
+    @Test fun mixedContentDefaultAndOptOutAreBoundedToPresetHttpsPages() {
+        assertTrue(BrowserPolicy.DEFAULT_PRESET_HTTP)
+        assertTrue(BrowserPolicy.allowMixedContent(BrowserPolicy.DEFAULT_PRESET_HTTP, "https://oha.to/"))
+        assertFalse(BrowserPolicy.allowMixedContent(BrowserPolicy.DEFAULT_PRESET_HTTP, "https://other.example/"))
         assertTrue(BrowserPolicy.allowMixedContent(true, "https://geil.to/"))
         assertTrue(BrowserPolicy.allowMixedContent(true, "https://www.huhu.to/path"))
         assertFalse(BrowserPolicy.allowMixedContent(false, "https://geil.to/"))

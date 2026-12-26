@@ -4,6 +4,8 @@ import java.net.URI
 import java.util.Locale
 
 object BrowserPolicy {
+    // Andre explicitly opted in for these three hosts. Stored OFF wins.
+    const val DEFAULT_PRESET_HTTP = true
     val favorites = linkedMapOf("huhu.to" to "https://huhu.to", "oha.to" to "https://oha.to",
         "geil.to" to "https://geil.to", "Google" to "https://www.google.com")
     private val exceptionHosts = setOf("huhu.to", "www.huhu.to", "oha.to", "www.oha.to", "geil.to", "www.geil.to")

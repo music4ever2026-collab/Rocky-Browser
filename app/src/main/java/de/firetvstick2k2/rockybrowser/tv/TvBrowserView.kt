@@ -34,7 +34,7 @@ class TvBrowserView(
 
     private val prefs = activity.getSharedPreferences("browser_settings", Context.MODE_PRIVATE)
     private var allowPresetExceptions = prefs.getBoolean("preset_ssl_exception", true)
-    private var allowHttpContent = prefs.getBoolean("preset_http_content", false)
+    private var allowHttpContent = prefs.getBoolean("preset_http_content", BrowserPolicy.DEFAULT_PRESET_HTTP)
     private val normal = TvUi.col(activity)
     private val toolbar = TvUi.col(activity)
     private val viewport = FrameLayout(activity)
